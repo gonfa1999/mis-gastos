@@ -17,4 +17,4 @@ Settings > Pages > "Deploy from a branch", rama `main`, carpeta `/ (root)`.
 
 ## Componentes de terceros
 
-Tesseract.js, PDF.js y SheetJS (licencia Apache 2.0), y las tipografías Inter y Outfit (SIL OFL 1.1).
+Tesseract.js, PDF.js y SheetJS (licencia Apache 2.0), y la tipografía Archivo (SIL OFL 1.1).

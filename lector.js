@@ -23,7 +23,7 @@ const okNif=s=>{const L='TRWAGMYFPDXBNJZSQVHLCKE';if(/^[XYZ\d]\d{7}[A-Z]$/.test(
 
 function parse(text,known=[]){
  const L=String(text).split(/\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean),N=L.map(low),all=N.join('\n'),K=key(text),dudas=[],o={proveedor:'',nif:'',numero:'',fecha:'',vencimiento:'',base:null,tipoIva:'',iva:null,irpf:null,total:null,pago:'',categoria:'',notas:'',lineas:[]};
- if(K.length<12)return{...o,dudas:['no he podido leer el texto; usa el botón o rellena los datos'],pobre:true};
+ if(K.length<12)return{...o,dudas:['el texto no se lee bien. Rellena los datos o usa el botón de Claude.'],pobre:true};
 
  // NIF: solo los que tienen la letra de control correcta. Primero empresas, y nunca el del cliente.
  const nifs=[];L.forEach((l,i)=>{for(const m of l.toUpperCase().matchAll(/(?<![A-Z0-9])(?:ES[- ]?)?([A-HJNP-SUVWXYZ]?[-. ]?\d{1,2}[. ]?\d{3}[. ]?\d{3}[- ]?[A-Z\d]?)(?![A-Z0-9])/g)){const s=m[1].replace(/[^A-Z0-9]/g,'');if(okNif(s))nifs.push({s,cli:/cliente|titular|abonado|socio|datos de envio/.test((N[i-1]||'')+' '+N[i]),emp:/^[A-W]/.test(s)})}});
@@ -38,14 +38,14 @@ function parse(text,known=[]){
    const s=L.find((l,i)=>/(^|[\s,])s\.?\s?(l|a)\.?(\s?u\.?)?($|[\s,.;-])/i.test(l)&&!/cliente|titular/.test(N[i])&&key(l).length>5);
    if(s)o.proveedor=s.replace(/^.*?(raz[oó]n social|emisor|proveedor)\s*:?\s*/i,'').replace(/\s*[-|,;]?\s*(c\.?i\.?f|n\.?i\.?f)\b.*$/i,'').slice(0,60).trim();
    else{const f=L.slice(0,6).find((l,i)=>(l.match(/\p{L}/gu)||[]).length>=4&&!/^(factura|ticket|fecha|cliente|n[ºo.]|pagina|copia|recibo|tel)/.test(N[i])&&!amts(l).length&&!dates(l).length);o.proveedor=(f||'').slice(0,60)}
-   dudas.push(o.proveedor?'el nombre del proveedor es una deducción.':'no encuentro el proveedor.')}
-  if(br)o.categoria=CATS[br.c];else{const p=PISTAS.map(([c,re])=>[c,(all.match(new RegExp(re.source,'g'))||[]).length]).sort((a,b)=>b[1]-a[1])[0];o.categoria=CATS[p[1]?p[0]:8];if(!p[1])dudas.push('no sé qué categoría poner.')}}
+   dudas.push(o.proveedor?'comprueba el nombre del proveedor.':'falta el proveedor.')}
+  if(br)o.categoria=CATS[br.c];else{const p=PISTAS.map(([c,re])=>[c,(all.match(new RegExp(re.source,'g'))||[]).length]).sort((a,b)=>b[1]-a[1])[0];o.categoria=CATS[p[1]?p[0]:8];if(!p[1])dudas.push('elige una categoría.')}}
 
  // Fechas
  const lbl=re=>{for(let i=0;i<L.length;i++){const m=N[i].match(re);if(!m)continue;const same=dates(L[i].slice(Math.min(L[i].length,m.index)));if(same[0])return same[0];if(!dates(L[i]).length&&L[i+1]){const nx=dates(L[i+1]);if(nx[0])return nx[0]}}return''};
  o.vencimiento=lbl(/vencimiento|fecha (de )?(cargo|cobro|limite)|fecha prevista de cobro/);
  o.fecha=lbl(/fecha (de )?(la )?(factura|emision|expedicion|compra|operacion)|emitida el|f\. ?factura/)||lbl(/\bfecha\b(?!.*(vencimiento|cargo|cobro|limite|alta|nacimiento))/)||dates(L.filter((l,i)=>!/vencimiento|cargo|cobro|periodo|nacimiento|garantia|desde|hasta/.test(N[i])).join('\n'))[0]||'';
- if(!o.fecha)dudas.push('no encuentro la fecha.');if(o.vencimiento===o.fecha)o.vencimiento='';
+ if(!o.fecha)dudas.push('falta la fecha.');if(o.vencimiento===o.fecha)o.vencimiento='';
 
  // Número
  for(let i=0;i<L.length&&!o.numero;i++){const m=N[i].match(/(?:(?:n[uº°o]?m?(?:ero)?[.º°:]*\s*(?:de\s+)?(?:la\s+)?(?:factura|fra|ticket|tique|documento|recibo))|(?:(?:factura|fra|ticket|tique|recibo)(?: simplificada)?(?:\s*(?:n[uº°o]?m?(?:ero)?[.º°]*))?))\s*[.:#ºº°-]*\s*/);if(!m)continue;const t=L[i].slice(m.index+m[0].length)||L[i+1]||'',x=t.match(/^[A-Z0-9][A-Z0-9\/._-]*\d[A-Z0-9\/._-]*/i);if(x&&!dates(x[0]).length&&!amts(t.slice(0,x[0].length)).length&&x[0].length>2)o.numero=x[0].replace(/[.,-]+$/,'')}
@@ -62,9 +62,9 @@ function parse(text,known=[]){
   for(const r of R)for(const b of V)if(Math.abs(b)<=Math.abs(T)+ir)for(const q of V)if(Math.abs(b+q-ir-T)<.015&&Math.abs(b*r/100-q)<.016)return{b,q,t:String(r)};
   const lb=N.findIndex(l=>/base imponible|total base|subtotal/.test(l));if(lb>=0)for(const b of nxt(lb)){const q=cent(T+ir-b);if(q>0&&q<b*.22&&V.includes(q))return{b,q,t:''}}return null};
  cand.sort((a,b)=>a.p-b.p);let pick=null,f=null;for(const c of cand){f=c.v?fit(c.v):null;if(f){pick=c.v;break}}
- if(pick==null&&cand.length){const p0=cand.filter(c=>c.p===cand[0].p).map(c=>c.v);pick=p0.at(-1);if(cand[0].p>1||new Set(p0).size>1)dudas.push('el total es una deducción.')}
- if(pick==null){for(const v of[...V].sort((a,b)=>b-a))if(f=fit(v)){pick=v;break}if(pick!=null)dudas.push('el total es una deducción.')}
- if(pick==null)dudas.push('no encuentro el total.');o.total=pick;if(f){o.base=f.b;o.iva=f.q;o.tipoIva=f.t}
+ if(pick==null&&cand.length){const p0=cand.filter(c=>c.p===cand[0].p).map(c=>c.v);pick=p0.at(-1);if(cand[0].p>1||new Set(p0).size>1)dudas.push('comprueba el total.')}
+ if(pick==null){for(const v of[...V].sort((a,b)=>b-a))if(f=fit(v)){pick=v;break}if(pick!=null)dudas.push('comprueba el total.')}
+ if(pick==null)dudas.push('falta el total.');o.total=pick;if(f){o.base=f.b;o.iva=f.q;o.tipoIva=f.t}
  if(/\$|\busd\b|£|\bgbp\b/.test(all)&&!/€|\beur/.test(all))dudas.push('puede no estar en euros; escribe los importes en euros.');
 
  o.pago=/bizum/.test(all)?'Bizum':/domicilia|recibo bancario|adeudo/.test(all)?'Domiciliación':/tarjeta|visa|mastercard|contactless/.test(all)?'Tarjeta':/transferencia/.test(all)?'Transferencia':/efectivo/.test(all)?'Efectivo':'';
