@@ -2,6 +2,8 @@
 
 Web personal que lee facturas y tickets en el propio dispositivo, muestra los gastos en gráficos y mantiene al día un Excel.
 
+https://gonfa1999.github.io/mis-gastos/
+
 **Aquí solo está el código.** Las facturas, los datos y el Excel se guardan en un repositorio privado aparte, indicado en `config.js`. No subas aquí facturas ni claves.
 
 ## Publicarla
