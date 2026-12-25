@@ -1,0 +1,7 @@
+# Este repositorio es publico: aqui nunca van facturas ni datos
+datos/
+*.xlsx
+*.xls
+*.csv
+*.pdf
+.env

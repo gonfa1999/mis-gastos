@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Mis gastos</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://api.anthropic.com; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Inter;src:url(fuentes/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}@font-face{font-family:Outfit;src:url(fuentes/outfit.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--card:light-dark(#fff,#122236);--ink:light-dark(#10223a,#eaf2fa);--soft:light-dark(#52637a,#a3b5c9);--line:light-dark(#d9e1ea,#29405a);--sky:light-dark(#4fb3e8,#17506f);--hush:light-dark(#eef4f8,#182c43);--acc:#ff7a1a;--bad:light-dark(#b3261e,#ff9c92);
+--c0:light-dark(#257de0,#338ced);--c1:light-dark(#f47230,#e76624);--c2:light-dark(#00b894,#00a888);--c3:light-dark(#f2a600,#d28e05);--c4:light-dark(#ee7fac,#e24d8b);--c5:light-dark(#008a17,#0aac23);--c6:light-dark(#6a4ce2,#9887ef);--c7:light-dark(#ec4647,#eb6263);--c8:light-dark(#8494a6,#7d8fa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.fig{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}h2{font-size:24px}p{margin:0}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+button,.btn,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px}
+button,.btn{cursor:pointer;border:1px solid var(--line);background:var(--card);padding:8px 16px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.go{background:var(--acc);border-color:var(--acc);color:#10223a;font-weight:600}
+.txt{border:0;background:none;padding-inline:8px;text-decoration:underline;text-underline-offset:3px}
+input,select{border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.soft{color:var(--soft)}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--sky);padding-block:18px 32px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}.bar b{font:600 20px Outfit,sans-serif}.bar select{width:auto;border-color:transparent}
+.hero{display:grid;gap:26px}.hero h1{font-size:clamp(32px,6vw,50px);max-width:17ch}.hero .say{margin-top:12px;max-width:48ch}
+.drop{background:var(--card);border-radius:16px;padding:20px;border:2px dashed transparent}.drop.over{border-color:var(--acc)}.drop p{margin:4px 0 14px}
+.figs{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:22px}.figs .fig{font-size:26px}.figs span{font-size:14px}
+#aj{border-color:transparent}.demo{background:var(--acc);color:#10223a;padding-block:6px}.demo .w{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+@media(min-width:800px){.hero{grid-template-columns:1.25fr 1fr;align-items:center}}
+</style>
+<div class="demo" id="demoBar" hidden><div class="w"><span>Son datos de ejemplo, no tus gastos.</span><button class="txt" id="demoOff">Salir del ejemplo</button></div></div>
+<header class="top"><div class="w">
+ <div class="bar"><b>Mis gastos</b><div class="row"><select id="year" aria-label="Año" hidden></select><button id="aj">Ajustes</button></div></div>
+ <div class="hero"><div><h1 id="title">Cargando tus gastos</h1><p class="say" id="say"></p><div class="figs" id="figs"></div></div>
+ <div class="drop" id="drop"><h2>Sube tus facturas</h2><p class="soft">Fotos, capturas o PDF. Las leo en tu dispositivo, tú las revisas y yo me encargo de las cuentas.</p>
+  <div class="row"><label class="btn go" for="file" id="pick" tabindex="0" role="button">Elegir archivos</label><button id="manual">Añadir a mano</button></div>
+  <input type="file" id="file" multiple accept="image/*,application/pdf" hidden></div></div>
+</div></header>
+
+<style>
+main{padding-block:28px 64px;display:grid;gap:44px}
+.job{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.job>div{flex:1 1 200px;overflow-wrap:anywhere}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:s 1s linear infinite;flex:none}@keyframes s{to{transform:rotate(1turn)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--hush);border-color:transparent}
+.empty{display:grid;gap:20px;justify-items:center;text-align:center;padding:12px 0}.empty svg{width:min(100%,440px)}
+</style>
+<main class="w">
+<section id="jobs" hidden><h2>Por revisar</h2><p class="soft" style="margin:6px 0 12px">No cuentan en tus gastos hasta que las confirmes.</p><div id="jobList"></div></section>
+<section class="empty" id="empty" hidden>
+ <svg viewBox="0 0 440 210" role="img" aria-label="Una factura que se convierte en un gráfico de barras"><path d="M20 190h400" stroke="var(--line)" stroke-width="2"/><g transform="rotate(-6 100 110)"><path d="M45 25h110v158l-11-9-11 9-11-9-11 9-11-9-11 9-11-9-11 9-11-9-11 9z" fill="var(--hush)" stroke="var(--line)" stroke-width="2"/><path d="M60 50h50M60 74h78M60 92h78M60 110h60" stroke="var(--soft)" stroke-width="6" stroke-linecap="round" opacity=".55"/><rect x="60" y="130" width="78" height="20" rx="5" fill="var(--acc)"/></g><path d="M186 108h34m-10-10 11 10-11 10" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="250" y="120" width="28" height="70" rx="4" fill="var(--sky)"/><rect x="290" y="88" width="28" height="102" rx="4" fill="var(--sky)"/><rect x="330" y="105" width="28" height="85" rx="4" fill="var(--sky)"/><rect x="370" y="50" width="28" height="140" rx="4" fill="var(--acc)"/></svg>
+ <p style="max-width:46ch">Aquí verás en qué se va tu dinero, mes a mes. Empieza por la última factura del móvil o del gimnasio.</p><button id="demoOn">Ver con datos de ejemplo</button></section>
+
+<style>
+.two{display:grid;gap:44px}@media(min-width:900px){.two{grid-template-columns:1.55fr 1fr}}
+.head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.cols{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(2px,1vw,10px);height:270px;position:relative}
+.cols button{min-height:0;height:100%;border:0;background:none;padding:0;border-radius:8px;display:grid;grid-template:minmax(0,1fr) 26px/100%;font-size:13px}.cols button:hover{background:var(--hush)}
+.cols .st{display:flex;flex-direction:column-reverse;width:min(72%,34px);margin:auto auto 0;height:100%;justify-content:flex-start}.cols i{display:block;border-top:2px solid var(--bg)}.cols i:last-child{border-radius:5px 5px 0 0}
+.cols .off i{opacity:.28}.cols [aria-pressed=true] span{font-weight:600;text-decoration:underline;text-underline-offset:4px}.cols span{align-self:end}
+.tip{margin-top:14px;padding:12px 14px;background:var(--hush);border-radius:10px;font-size:15px;min-height:48px;display:flex;flex-wrap:wrap;gap:4px 16px}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px;flex:none}
+.cat{display:grid;width:100%;grid-template-columns:1fr auto;gap:6px 10px;border:0;padding:9px 6px;text-align:left;border-radius:8px;background:none;align-items:center}.cat:hover,.cat[aria-pressed=true]{background:var(--hush)}.cat u{grid-column:1/-1;display:block;height:10px;border-radius:0 5px 5px 0;text-decoration:none}.cat.off{opacity:.5}
+.fix{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:0 36px}.fix button{display:grid;grid-template-columns:1fr auto;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 4px;background:none;gap:2px 12px}.fix button:hover,.fix [aria-pressed=true]{background:var(--hush)}.fix small{font-size:14px;color:var(--soft)}.fix .up{color:var(--bad)}
+</style>
+<div id="dash" hidden style="display:grid;gap:44px">
+<div class="chips" id="filters" hidden></div>
+<div class="two">
+<section><div class="head"><h2>Gasto por mes</h2></div><div class="cols" id="cols"></div><div class="tip num" id="tip" aria-live="polite"></div></section>
+<section><div class="head"><h2>En qué se va</h2></div><div id="cats"></div></section></div>
+<section id="fixSec" hidden><div class="head"><h2>Tus gastos fijos</h2></div><div class="fix" id="fix"></div></section>
+
+<style>
+.list button{width:100%;display:grid;grid-template-columns:1fr auto;gap:0 14px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 4px}.list button:hover{background:var(--hush)}.list small{font-size:14px;color:var(--soft);font-weight:400}.list b{font-weight:600}.list button>:nth-child(even),.fix button>:nth-child(even){text-align:right}.find{max-width:320px;margin-bottom:12px}
+</style>
+<section><div class="head"><h2>Tus facturas</h2><button id="xls">Descargar Excel</button></div><input class="find" id="find" type="search" placeholder="Buscar proveedor o concepto" aria-label="Buscar facturas"><div class="list num" id="list"></div><button id="more" hidden style="margin-top:14px">Ver más</button></section>
+</div></main>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(960px,100%);max-width:100%;max-height:100dvh;border-radius:16px}dialog::backdrop{background:#0b1726a6}
+@media(max-width:700px){dialog{width:100%;height:100dvh;border-radius:0;margin:0}}
+.dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);z-index:2}
+.db{padding:18px;display:grid;gap:20px}@media(min-width:760px){.db.pic{grid-template-columns:1fr 1.3fr}}.db img{width:100%;max-height:70vh;object-fit:contain;background:var(--hush);border-radius:10px}
+.g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.g .a{grid-column:1/-1}.g label,.lh{font-size:14px;font-weight:500}.g label input,.g label select{margin-top:4px}
+.ai{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px}.ai p{flex:1 1 200px}
+.warn{background:var(--hush);border-radius:10px;padding:10px 14px;font-size:15px;margin-bottom:14px}.warn p::before{content:"Revisa: ";font-weight:600}
+.li{display:grid;grid-template-columns:minmax(0,1fr) 54px 84px 44px;gap:6px;margin-top:8px}.li input{padding-inline:8px}.li button{padding:0}
+.df{position:sticky;bottom:0;background:var(--bg);display:flex;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:22px;translate:-50%;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:calc(100% - 32px);width:max-content;z-index:9}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate>
+<div class="dh"><h2 id="dt"></h2><button type="button" id="close">Cerrar</button></div>
+<div class="db" id="body"><div id="pic"><img id="img" alt="Factura original"><a class="btn" id="orig" target="_blank" rel="noopener" style="margin-top:10px">Abrir original</a></div>
+<div><div class="ai" id="ai" hidden><p id="aiTxt"></p><button type="button" id="aiBtn">Leer con Claude</button></div><div class="warn" id="warn" role="status" hidden></div><div class="g">
+<label class="a">Proveedor<input id="f-proveedor"></label>
+<label>Fecha<input id="f-fecha" type="date"></label><label>Total (€)<input id="f-total" inputmode="decimal"></label>
+<label class="a">Categoría<select id="f-categoria"></select></label>
+<label>Base imponible (€)<input id="f-base" inputmode="decimal"></label><label>IVA (€)<input id="f-iva" inputmode="decimal"></label>
+<label>Tipo de IVA (%)<input id="f-tipoIva"></label><label>IRPF retenido (€)<input id="f-irpf" inputmode="decimal"></label>
+<label>Número de factura<input id="f-numero"></label><label>NIF del proveedor<input id="f-nif"></label>
+<label>Vencimiento<input id="f-vencimiento" type="date"></label><label>Forma de pago<input id="f-pago"></label>
+<label class="a">Notas<input id="f-notas"></label></div>
+<p class="lh" style="margin-top:20px">Detalle: concepto, cantidad e importe</p><div id="lines"></div><button type="button" id="addLine" style="margin-top:10px">Añadir línea</button></div></div>
+<div class="df"><button type="button" id="del">Eliminar</button><button class="go" id="save">Guardar</button></div></form></dialog>
+<dialog id="cx" aria-labelledby="cxt" style="max-width:560px"><form id="cxf" novalidate><div class="dh"><h2 id="cxt">Ajustes</h2><button type="button" id="cxClose">Cerrar</button></div>
+<div style="padding:18px;display:grid;gap:16px"><p id="cxEstado"></p>
+<label class="lh">Clave de GitHub<input id="cx-g" type="password" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+<p class="soft" style="font-size:15px">Créala en <a style="color:inherit" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub</a> solo para el repositorio Facturas, con el permiso Contents en Read and write.</p>
+<label class="lh">Clave de la API de Claude (opcional)<input id="cx-c" type="password" autocomplete="off" spellcheck="false" style="margin-top:4px"></label>
+<p class="soft" style="font-size:15px">Solo hace falta para el botón "Leer con Claude". Se paga aparte.</p>
+<label class="row" style="flex-wrap:nowrap"><input id="cx-r" type="checkbox" checked style="width:22px;min-height:22px;flex:none">Recordar en este dispositivo</label>
+<p id="cxErr" role="alert" style="color:var(--bad)"></p></div>
+<div class="df"><button type="button" id="cxOff">Desconectar</button><button class="go" id="cxOk">Guardar</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="excel.js"></script>
+<script src="nube.js"></script>
+<script src="lector.js"></script>
+<script src="app.js"></script>
+</body></html>
